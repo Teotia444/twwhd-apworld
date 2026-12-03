@@ -22,7 +22,7 @@ VANILLA_DUNGEON_ITEM_LOCATIONS: dict[str, list[str]] = {
         "Forbidden Woods - Vine Maze Right Chest"
     ],
     "Tower of the Gods Small Key": [
-        "Tower of the Gods - Hop Across Floating Boxes",
+        "Tower of the Gods - Hop Across Floating Boxes Chest",
         "Tower of the Gods - Floating Platforms Room Lower Chest"
     ],
     "Earth Temple Small Key": [
