@@ -7,7 +7,7 @@ import traceback
 from typing import Optional
 import pymem
 
-from ..TWWHDClient import TWWHDContext
+from ..TWWHDClient import TEXT_ID_HINT_GROUPS, TWWHDContext
 from ..Items import ITEM_TABLE, LOOKUP_ID_TO_NAME
 from ..Locations import ISLAND_NAME_TO_SALVAGE_BIT, LOCATION_TABLE, TWWHDLocation, TWWHDLocationData, TWWHDLocationType
 from ..randomizers.Charts import ISLAND_NUMBER_TO_NAME
@@ -126,20 +126,6 @@ CURR_STAGE_NAME_ADDR = 0x104741F0
 
 # This address stores the most recently opened text ID.
 TEXT_ID_ADDR = 0x1FB08C90
-TEXT_ID_HINT_GROUPS = {
-    0x0324: "auction_house",  # 00804: Auction flyer
-    0x0345: "savage_labyrinth",  # 00837: Savage Labyrinth sign
-    0x0F3D: "beedle_shop",  # 03901: Standard Beedle shop opening
-    0x0CFD: "rock_spire_shop",  # 03325: Beedle's Rock Spire letter
-    0x2F46: "rock_spire_shop",  # 12102: Rock Spire Beedle shop opening
-    0x2F47: "rock_spire_shop",  # 12103: Rock Spire Beedle initial text
-    0x2F4A: "rock_spire_shop",  # 12106: Rock Spire Beedle 500 Rupee item
-    0x2F4B: "rock_spire_shop",  # 12107: Rock Spire Beedle 900 Rupee item
-    0x2F4C: "rock_spire_shop",  # 12108: Rock Spire Beedle 950 Rupee item
-    0x2EEF: "big_octo_fairy",  # 12015: Big Octo Great Fairy initial dialogue
-    0x32D3: "big_octo_fairy",  # 13011: Big Octo Great Fairy repeat dialogue
-    0x32D4: "big_octo_fairy",  # 13012: Also observed during Fisherman dialogue
-}
 
 # This address is the start of an array that we use to inform us of which charts lead where.
 # The array is of length 49, and each element is two bytes. The index represents the chart's original destination, and

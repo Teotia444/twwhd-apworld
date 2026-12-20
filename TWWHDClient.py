@@ -56,6 +56,21 @@ TEXT_HINT_LOCATIONS = {
     "big_octo_fairy": ["Two Eye Reef - Big Octo Great Fairy"],
 }
 
+TEXT_ID_HINT_GROUPS = {
+    0x0324: "auction_house",  # 00804: Auction flyer
+    0x0345: "savage_labyrinth",  # 00837: Savage Labyrinth sign
+    0x0F3D: "beedle_shop",  # 03901: Standard Beedle shop opening
+    0x0CFD: "rock_spire_shop",  # 03325: Beedle's Rock Spire letter
+    0x2F46: "rock_spire_shop",  # 12102: Rock Spire Beedle shop opening
+    0x2F47: "rock_spire_shop",  # 12103: Rock Spire Beedle initial text
+    0x2F4A: "rock_spire_shop",  # 12106: Rock Spire Beedle 500 Rupee item
+    0x2F4B: "rock_spire_shop",  # 12107: Rock Spire Beedle 900 Rupee item
+    0x2F4C: "rock_spire_shop",  # 12108: Rock Spire Beedle 950 Rupee item
+    0x2EEF: "big_octo_fairy",  # 12015: Big Octo Great Fairy initial dialogue
+    0x32D3: "big_octo_fairy",  # 13011: Big Octo Great Fairy repeat dialogue
+    0x32D4: "big_octo_fairy",  # 13012: Also observed during Fisherman dialogue
+}
+
 def get_log_path() -> str:
     log_file_path = ''
     if sys.platform == 'win32':
@@ -256,7 +271,6 @@ class TWWHDContext(CommonContext):
             if "death_link" in args["slot_data"]:
                 Utils.async_start(self.update_death_link(bool(args["slot_data"]["death_link"])))
             self.hints_data = args["slot_data"].get("hints", {"path": [],"item": {},"barren": [],"location": {}})
-            print(args["slot_data"])
             # Request the connected slot's dictionary (used as a set) of visited stages.
             visited_stages_key = AP_VISITED_STAGE_NAMES_KEY_FORMAT % self.slot
             Utils.async_start(self.send_msgs([{"cmd": "Get", "keys": [visited_stages_key]}]))
@@ -322,7 +336,6 @@ class TWWHDContext(CommonContext):
             return
         location_ids = []
         if group_key == "korl": # korl group key
-            print(self.hints_data)
             for name in self.hints_data["location"].keys():
                 data = LOCATION_TABLE.get(name)
                 if data is None or data.code is None:
