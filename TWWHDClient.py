@@ -203,6 +203,7 @@ class TWWHDContext(CommonContext):
         self.CEMU_BASE_ADDR: int = 0x0
         self.text_hints_enabled: bool = False
         self.handled_text_hint_groups: set[str] = set()
+        self.hints_data: dict
 
     async def disconnect(self, allow_autoreconnect: bool = False) -> None:
         """
@@ -254,6 +255,8 @@ class TWWHDContext(CommonContext):
             self.handled_text_hint_groups.clear()
             if "death_link" in args["slot_data"]:
                 Utils.async_start(self.update_death_link(bool(args["slot_data"]["death_link"])))
+            self.hints_data = args["slot_data"].get("hints", {"path": [],"item": {},"barren": [],"location": {}})
+            print(args["slot_data"])
             # Request the connected slot's dictionary (used as a set) of visited stages.
             visited_stages_key = AP_VISITED_STAGE_NAMES_KEY_FORMAT % self.slot
             Utils.async_start(self.send_msgs([{"cmd": "Get", "keys": [visited_stages_key]}]))
@@ -318,6 +321,16 @@ class TWWHDContext(CommonContext):
         if not self.text_hints_enabled or group_key in self.handled_text_hint_groups:
             return
         location_ids = []
+        if group_key == "korl": # korl group key
+            print(self.hints_data)
+            for name in self.hints_data["location"].keys():
+                data = LOCATION_TABLE.get(name)
+                if data is None or data.code is None:
+                    continue
+                location_id = TWWHDLocation.get_apid(data.code)
+                if location_id in self.missing_locations:
+                    location_ids.append(location_id)
+
         for name in TEXT_HINT_LOCATIONS.get(group_key, []):
             data = LOCATION_TABLE.get(name)
             if data is None or data.code is None:

@@ -461,7 +461,8 @@ async def check_current_stage_changed(ctx: TWWHDContext) -> None:
         group_key = TEXT_ID_HINT_GROUPS.get(text_id)
         if group_key is not None:
             await ctx.scout_text_hint_group(group_key)
-
+        elif text_id == 0x0D73: # korl's first dialogue (todo: determine what textbox exactly does korl yaps abt location hints)
+            await ctx.scout_text_hint_group("korl")
 
 async def check_alive(ctx:TWWHDContext) -> bool:
     """

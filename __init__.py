@@ -456,61 +456,8 @@ class TWWHDWorld(World):
 
         fill_dungeons_restrictive(multiworld)
 
-    def generate_output(self, output_directory: str) -> None:
-        """
-        Create the output APTWWHD file that is used to randomize the game.
-
-        :param output_directory: The output directory for the APTWWHD file.
-        """
-        multiworld = self.multiworld
-        player = self.player
-
-        # Determine the current arrangement for charts.
-        # Create a list where the original island number is the index, and the value is the new island number.
-        # Without randomized charts, this array would be just an ordered list of the numbers 1 to 49.
-        # With randomized charts, the new island number is where the chart for the original island now leads.
-        chart_name_to_island_number = {
-            chart_name: island_number for island_number, chart_name in self.charts.island_number_to_chart_name.items()
-        }
-        charts_mapping: list[int] = []
-        for i in range(1, 49 + 1):
-            original_chart_name = ISLAND_NUMBER_TO_CHART_NAME[i]
-            new_island_number = chart_name_to_island_number[original_chart_name]
-            charts_mapping.append(new_island_number)
-
-        # Output seed name and slot number to seed RNG in randomizer client.
-        output_data = {
-            "Version": list(VERSION),
-            "Seed": multiworld.seed_name,
-            "Slot": player,
-            "Name": self.player_name,
-            "Options": self.options.get_output_dict(),
-            "Required Bosses": self.boss_reqs.required_boss_item_locations,
-            "Locations": {},
-            "Entrances": {},
-            "Charts": charts_mapping,
-            "Excluded": []
-        }
-
-        # Output which item has been placed at each location.
-        output_locations = output_data["Locations"]
-        locations = multiworld.get_locations(player)
-        for location in locations:
-            if location.progress_type == LocationProgressType.EXCLUDED:
-                output_data["Excluded"].append(location.name)
-            if location.name != "Defeat Ganondorf":
-                if location.item:
-                    item_info = {
-                        "player": location.item.player,
-                        "player_name": self.multiworld.get_player_name(location.item.player),
-                        "name": location.item.name,
-                        "game": location.item.game,
-                        "classification": self._get_classification_name(location.item.classification),
-                    }
-                else:
-                    item_info = {"name": "Nothing", "game": "The Wind Waker HD", "classification": "filler"}
-                output_locations[location.name] = item_info
-
+    def post_fill(self) -> None:
+        multiworld: MultiWorld = self.multiworld
         # Create hints
         hints_pool = {
             "path": [],
@@ -638,14 +585,68 @@ class TWWHDWorld(World):
                     "item": loc.item.name,
                     "classification": self._get_classification_name(loc.item.classification)
                 }
-
-        output_data["Hints"] = hints_pool
         self.hints = hints_pool
+
+    def generate_output(self, output_directory: str) -> None:
+        """
+        Create the output APTWWHD file that is used to randomize the game.
+
+        :param output_directory: The output directory for the APTWWHD file.
+        """
+        multiworld = self.multiworld
+        player = self.player
+
+        # Determine the current arrangement for charts.
+        # Create a list where the original island number is the index, and the value is the new island number.
+        # Without randomized charts, this array would be just an ordered list of the numbers 1 to 49.
+        # With randomized charts, the new island number is where the chart for the original island now leads.
+        chart_name_to_island_number = {
+            chart_name: island_number for island_number, chart_name in self.charts.island_number_to_chart_name.items()
+        }
+        charts_mapping: list[int] = []
+        for i in range(1, 49 + 1):
+            original_chart_name = ISLAND_NUMBER_TO_CHART_NAME[i]
+            new_island_number = chart_name_to_island_number[original_chart_name]
+            charts_mapping.append(new_island_number)
+
+        # Output seed name and slot number to seed RNG in randomizer client.
+        output_data = {
+            "Version": list(VERSION),
+            "Seed": multiworld.seed_name,
+            "Slot": player,
+            "Name": self.player_name,
+            "Options": self.options.get_output_dict(),
+            "Required Bosses": self.boss_reqs.required_boss_item_locations,
+            "Locations": {},
+            "Entrances": {},
+            "Charts": charts_mapping,
+            "Excluded": []
+        }
+
+        # Output which item has been placed at each location.
+        output_locations = output_data["Locations"]
+        locations = multiworld.get_locations(player)
+        for location in locations:
+            if location.progress_type == LocationProgressType.EXCLUDED:
+                output_data["Excluded"].append(location.name)
+            if location.name != "Defeat Ganondorf":
+                if location.item:
+                    item_info = {
+                        "player": location.item.player,
+                        "player_name": self.multiworld.get_player_name(location.item.player),
+                        "name": location.item.name,
+                        "game": location.item.game,
+                        "classification": self._get_classification_name(location.item.classification),
+                    }
+                else:
+                    item_info = {"name": "Nothing", "game": "The Wind Waker HD", "classification": "filler"}
+                output_locations[location.name] = item_info
+
         # Output the mapping of entrances to exits.
         output_entrances = output_data["Entrances"]
         for zone_entrance, zone_exit in self.entrances.done_entrances_to_exits.items():
             output_entrances[zone_entrance.entrance_name] = zone_exit.unique_name
-
+        output_data["Hints"] = self.hints
         # Output the plando details to file.
         apTWWHD = TWWHDContainer(
             path=os.path.join(
@@ -751,5 +752,5 @@ class TWWHDWorld(World):
         }
         slot_data["entrances"] = entrances
         slot_data["hints"] = self.hints
-
+        
         return slot_data
