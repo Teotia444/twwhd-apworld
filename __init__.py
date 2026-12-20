@@ -1,4 +1,5 @@
 import os
+import warnings
 import zipfile
 from base64 import b64encode
 from collections.abc import Mapping
@@ -158,6 +159,7 @@ class TWWHDWorld(World):
     logic_precise_2: bool
     logic_precise_3: bool
     logic_tuner_logic_enabled: bool
+    hints: dict # for outputting hints
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -177,6 +179,7 @@ class TWWHDWorld(World):
         self.charts = ChartRandomizer(self)
         self.entrances = EntranceRandomizer(self)
         self.boss_reqs = RequiredBossesRandomizer(self)
+        self.hints = {}
 
     def _determine_item_classification_overrides(self) -> None:
         """
@@ -508,7 +511,136 @@ class TWWHDWorld(World):
                     item_info = {"name": "Nothing", "game": "The Wind Waker HD", "classification": "filler"}
                 output_locations[location.name] = item_info
 
+        # Create hints
+        hints_pool = {
+            "path": [],
+            "item": {},
+            "barren": [],
+            "location": {}
+        }
 
+        REGIONS_TO_ZONE = {name.unique_name : name.zone_name for name in ALL_EXITS}
+        REGIONS_TO_ZONE |= MINIBOSS_EXIT_TO_DUNGEON
+        REGIONS_TO_ZONE |= BOSS_EXIT_TO_DUNGEON
+        
+        REGIONS_TO_ZONE["The Great Sea"] = "The Great Sea"
+        REGIONS_TO_ZONE["Cliff Plateau Cave Past Wooden Barrier"] = "Cliff Plateau" # somehow no one fetches it in the list
+        def region_to_zone(region: str):
+            return REGIONS_TO_ZONE[region] if REGIONS_TO_ZONE[region] else region
+
+        # PATH HINTS
+        required = [location for location in multiworld.get_filled_locations(self.player) if location.item.advancement]
+        for i in range(self.options.path_hints):
+            if len(required) == 0:
+                warnings.warn("Not enough path locations found, only "+ str(i) +" path hints were generated ")
+                break
+            loc_try = self.random.choice(required).parent_region.name
+            # try required bosses first
+            for boss_loc in self.boss_reqs.required_boss_item_locations:
+                if region_to_zone(multiworld.get_location(boss_loc, self.player).parent_region.name) in hints_pool["path"]:
+                    continue
+                else:
+                    loc_try = multiworld.get_location(boss_loc, self.player).parent_region.name
+                    break
+            retry = 15
+            while region_to_zone(loc_try) in hints_pool["path"]:
+                # print("tried "+loc_try)
+                retry -= 1
+                loc_try = self.random.choice(required).parent_region.name
+                if retry < 0: 
+                    warnings.warn("Tried generating path hints but failed to find a location that was not hinted already! only " + str(i) + " path hints were created")
+                    loc_try = "INVALID"
+                    break
+            if loc_try == "INVALID":
+                break
+            if region_to_zone(loc_try) not in hints_pool["path"]:
+                hints_pool["path"].append(region_to_zone(loc_try))
+            # print(loc_try)
+            required = [lc for lc in required if lc.parent_region.name != loc_try]
+
+        # ITEM HINTS
+        required = [location for location in multiworld.get_filled_locations(self.player) if location.item.advancement]
+        possible_item_hints = [loc for loc in required if 
+                               loc.item.name != region_to_zone(loc.parent_region.name) + " Small Key"
+                               and loc.item.name != region_to_zone(loc.parent_region.name) + " Big Key"
+                               and loc.item.name != region_to_zone(loc.parent_region.name) + " Dungeon Map" 
+                               and loc.item.name != region_to_zone(loc.parent_region.name) + " Compass"]
+        for i in range(self.options.item_hints):
+            if len(possible_item_hints) == 0:
+                warnings.warn("Not enough item locations found, only "+ str(i) +" item hints were generated ")
+                break
+            # take a progressive location
+            loc_try = self.random.choice(possible_item_hints)
+            retry = 15
+            while region_to_zone(loc_try.parent_region.name) in hints_pool["item"].keys():
+                # print("tried "+loc_try.name)
+                retry -= 1
+                loc_try = self.random.choice(possible_item_hints)
+                if retry < 0: 
+                    warnings.warn("Tried generating item hints but failed to find a location that was not hinted already! only " + str(i) + " item hints were created")
+                    loc_try = "INVALID"
+                    break
+            if loc_try == "INVALID":
+                break
+            if region_to_zone(loc_try.parent_region.name) not in hints_pool["item"].keys():
+                hints_pool["item"][region_to_zone(loc_try.parent_region.name)] = {
+                    "player_name": self.multiworld.get_player_name(loc_try.item.player),
+                    "item": loc_try.item.name,
+                    "classification": self._get_classification_name(loc_try.item.classification)
+                }
+            possible_item_hints.remove(loc_try)
+
+        # BARREN HINTS
+        junk_locs = [loc for loc in multiworld.get_locations(self.player) if not loc.item.advancement]
+        barren_regions = [region.name for region in self.get_regions() if set(region.locations).issubset(self.multiworld.get_filled_locations(self.player)) and len(region.locations) > 0 # don't hint something not in the settings
+                          and set(junk_locs).issuperset(region.locations) 
+                          and (region_to_zone(region.name) in self.boss_reqs.required_dungeons or region_to_zone(region.name) not in self.dungeons.keys())] # prevent hinting a dead dungeon
+        for i in range(self.options.barren_hints):
+            if len(barren_regions) == 0:
+                warnings.warn("Not enough barren locations found, only "+ str(i) +" barren hints were generated ")
+                break
+            # take a progressive location
+            region_try = self.random.choice(barren_regions)
+            retry = 15
+            while region_try in hints_pool["barren"]:
+                #print("tried "+region_try)
+                retry -= 1
+                region_try = self.random.choice(barren_regions)
+                if retry < 0: 
+                    warnings.warn("Tried generating barren hints but failed to find a location that was not hinted already! only " + str(i) + " barren hints were created")
+                    region_try = "INVALID"
+                    break
+            if region_try == "INVALID":
+                break
+            if region_try not in hints_pool["barren"]:
+                hints_pool["barren"].append(region_try)
+            barren_regions.remove(region_try)
+
+        # LOCATION HINTS
+        for i in range(self.options.location_hints):
+            loc_try = self.random.choice(multiworld.get_filled_locations(self.player)).name
+            # print("tried "+loc_try)
+            retry = 15
+            while loc_try in hints_pool["location"].keys():
+                retry -= 1
+                loc_try = self.random.choice(multiworld.get_filled_locations(self.player)).name
+                # print("tried "+loc_try)
+                if retry < 0: 
+                    warnings.warn("Tried generating location hints but failed to find a location that was not hinted already! only " + str(i) + " location hints were created")
+                    loc_try = "INVALID"
+                    break
+            if loc_try == "INVALID":
+                break
+            if loc_try not in hints_pool["location"].keys():
+                loc = multiworld.get_location(loc_try, self.player)
+                hints_pool["location"][loc.name] = {
+                    "player_name": self.multiworld.get_player_name(loc.item.player),
+                    "item": loc.item.name,
+                    "classification": self._get_classification_name(loc.item.classification)
+                }
+
+        output_data["Hints"] = hints_pool
+        self.hints = hints_pool
         # Output the mapping of entrances to exits.
         output_entrances = output_data["Entrances"]
         for zone_entrance, zone_exit in self.entrances.done_entrances_to_exits.items():
@@ -618,5 +750,6 @@ class TWWHDWorld(World):
             for zone_entrance, zone_exit in self.entrances.done_entrances_to_exits.items()
         }
         slot_data["entrances"] = entrances
+        slot_data["hints"] = self.hints
 
         return slot_data
