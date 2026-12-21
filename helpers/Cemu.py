@@ -7,7 +7,7 @@ import traceback
 from typing import Optional
 import pymem
 
-from ..TWWHDClient import TWWHDContext
+from ..TWWHDClient import TEXT_ID_HINT_GROUPS, TWWHDContext
 from ..Items import ITEM_TABLE, LOOKUP_ID_TO_NAME
 from ..Locations import ISLAND_NAME_TO_SALVAGE_BIT, LOCATION_TABLE, TWWHDLocation, TWWHDLocationData, TWWHDLocationType
 from ..randomizers.Charts import ISLAND_NUMBER_TO_NAME
@@ -123,6 +123,9 @@ STORY_FLAGS_ARR_ADDR = 0x145B81A4
 
 # This address is used to check the stage name to verify that the player is in-game before sending items.
 CURR_STAGE_NAME_ADDR = 0x104741F0
+
+# This address stores the most recently opened text ID.
+TEXT_ID_ADDR = 0x1FB08C90
 
 # This address is the start of an array that we use to inform us of which charts lead where.
 # The array is of length 49, and each element is two bytes. The index represents the chart's original destination, and
@@ -422,6 +425,7 @@ async def check_current_stage_changed(ctx: TWWHDContext) -> None:
     current_stage_name = ctx.current_stage_name
     if new_stage_name != current_stage_name:
         ctx.current_stage_name = new_stage_name
+
         # Send a Bounced message containing the new stage name to all trackers connected to the current slot.
         data_to_send = {"twwhd_stage_name": new_stage_name}
         message = {
@@ -438,6 +442,13 @@ async def check_current_stage_changed(ctx: TWWHDContext) -> None:
             visited_stage_names.add(new_stage_name)
             await ctx.update_visited_stages(new_stage_name)
 
+    if ctx.text_hints_enabled:
+        text_id = int.from_bytes(read_bytes(ctx, TEXT_ID_ADDR, 4), "big")
+        group_key = TEXT_ID_HINT_GROUPS.get(text_id)
+        if group_key is not None:
+            await ctx.scout_text_hint_group(group_key)
+        elif text_id == 0x0D73: # korl's first dialogue (todo: determine what textbox exactly does korl yaps abt location hints)
+            await ctx.scout_text_hint_group("korl")
 
 async def check_alive(ctx:TWWHDContext) -> bool:
     """

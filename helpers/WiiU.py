@@ -12,7 +12,7 @@ from NetUtils import ClientStatus
 
 from ..Locations import LOCATION_TABLE, TWWHDLocation, TWWHDLocationData, TWWHDLocationType
 from ..Items import ITEM_TABLE, LOOKUP_ID_TO_NAME
-from ..TWWHDClient import TWWHDContext
+from ..TWWHDClient import TEXT_ID_HINT_GROUPS, TWWHDContext
 
 
 CONNECTION_REFUSED_GAME_STATUS = (
@@ -54,6 +54,8 @@ class WiiUClass:
         self.stage_name: str = ""
         self.dBag_content: Optional[list[int]] = None
         self.dBag_flags: Optional[list[int]] = None
+
+        self.curr_text_id: Optional[int] = None
 
         self.command_queue: Queue = Queue()
 
@@ -124,6 +126,7 @@ class WiiUClass:
         self.expectedIdx = data["data"]["expectedIdx"]
         self.dBag_content = data["data"]["dBag_content"]
         self.dBag_flags = data["data"]["dBag_flags"]
+        self.curr_text_id = data["data"]["curr_text_id"]
 
     def add_to_msg_queue(self, msg):
         self.command_queue.put(msg)
@@ -351,6 +354,13 @@ async def check_current_stage_changed(ctx: TWWHDContext) -> None:
         if visited_stage_names is not None and new_stage_name not in visited_stage_names:
             visited_stage_names.add(new_stage_name)
             await ctx.update_visited_stages(new_stage_name)
+    if ctx.text_hints_enabled:
+        text_id = TWWHDMemory.curr_text_id
+        group_key = TEXT_ID_HINT_GROUPS.get(text_id)
+        if group_key is not None:
+            await ctx.scout_text_hint_group(group_key)
+        elif text_id == 0x0D73: # korl's first dialogue (todo: determine what textbox exactly does korl yaps abt location hints)
+            await ctx.scout_text_hint_group("korl")
 
 
 async def check_alive(ctx:TWWHDContext) -> bool:
