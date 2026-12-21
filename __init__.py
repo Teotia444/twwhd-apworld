@@ -3,11 +3,11 @@ import warnings
 import zipfile
 from base64 import b64encode
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Iterator, Set
 
 import yaml
 
-from BaseClasses import Item, LocationProgressType
+from BaseClasses import CollectionState, Item, Location, LocationProgressType
 from BaseClasses import ItemClassification as IC
 from BaseClasses import MultiWorld, Region, Tutorial
 from Options import Toggle
@@ -460,7 +460,7 @@ class TWWHDWorld(World):
         multiworld: MultiWorld = self.multiworld
         # Create hints
         hints_pool = {
-            "path": [],
+            "path": {},
             "item": {},
             "barren": [],
             "location": {}
@@ -473,35 +473,71 @@ class TWWHDWorld(World):
         REGIONS_TO_ZONE["The Great Sea"] = "The Great Sea"
         REGIONS_TO_ZONE["Cliff Plateau Cave Past Wooden Barrier"] = "Cliff Plateau" # somehow no one fetches it in the list
         def region_to_zone(region: str):
-            return REGIONS_TO_ZONE[region] if REGIONS_TO_ZONE[region] else region
+            return REGIONS_TO_ZONE[region] if region in REGIONS_TO_ZONE else region
 
         # PATH HINTS
         required = [location for location in multiworld.get_filled_locations(self.player) if location.item.advancement]
+        
+        def find_linked_region_sphere(loc:Location)->Region:
+            state = CollectionState(multiworld)
+            while not loc.can_reach(state):
+                location : Location = self.random.choice(multiworld.get_reachable_locations(state))
+                state.collect(location.item, True, location) # give the iterator random checks it could do until it can finally reach the location chosen
+            if len(state.locations_checked)==0:
+                return None
+            while loc.can_reach(state):
+                location : Location = self.random.choice(list(state.locations_checked)) # remove random locations until we can't reach our goal. this means the location we removed had to be a path 
+                state.remove(location.item)
+                state.locations_checked.remove(location)
+                removed_one_loc = True
+                iter_loc = list(state.locations_checked)
+                while removed_one_loc:
+                    removed_one_loc = False
+                    for subsequent_locations in iter_loc:
+                        if not subsequent_locations.can_reach(state):
+                            state.remove(subsequent_locations.item)
+                            state.locations_checked.remove(subsequent_locations)
+                            removed_one_loc = True
+                    iter_loc = list(state.locations_checked)    
+                if not loc.can_reach(state):
+                    return location.parent_region
+            return None
+        
         for i in range(self.options.path_hints):
             if len(required) == 0:
                 warnings.warn("Not enough path locations found, only "+ str(i) +" path hints were generated ")
                 break
-            loc_try = self.random.choice(required).parent_region.name
+            loc_try = self.random.choice(required)
             # try required bosses first
             for boss_loc in self.boss_reqs.required_boss_item_locations:
                 if region_to_zone(multiworld.get_location(boss_loc, self.player).parent_region.name) in hints_pool["path"]:
                     continue
                 else:
-                    loc_try = multiworld.get_location(boss_loc, self.player).parent_region.name
+                    loc_try = multiworld.get_location(boss_loc, self.player)
                     break
             retry = 15
-            while region_to_zone(loc_try) in hints_pool["path"]:
+            while region_to_zone(loc_try.parent_region.name) in hints_pool["path"]:
                 # print("tried "+loc_try)
                 retry -= 1
-                loc_try = self.random.choice(required).parent_region.name
+                loc_try = self.random.choice(required)
                 if retry < 0: 
                     warnings.warn("Tried generating path hints but failed to find a location that was not hinted already! only " + str(i) + " path hints were created")
                     loc_try = "INVALID"
                     break
             if loc_try == "INVALID":
                 break
-            if region_to_zone(loc_try) not in hints_pool["path"]:
-                hints_pool["path"].append(region_to_zone(loc_try))
+            if region_to_zone(loc_try.parent_region.name) not in hints_pool["path"]:
+                linked_reg = find_linked_region_sphere(loc_try)
+                if linked_reg is None:
+                    hints_pool["path"][region_to_zone(loc_try.parent_region.name)] = {
+                        "from": "Starting inventory",
+                        "from_player":self.player_name
+                    }
+                else:
+                    hints_pool["path"][region_to_zone(loc_try.parent_region.name)] = {
+                        "from": (region_to_zone(linked_reg.name)),
+                        "from_player":multiworld.get_player_name(linked_reg.player)
+                    }
             # print(loc_try)
             required = [lc for lc in required if lc.parent_region.name != loc_try]
 
