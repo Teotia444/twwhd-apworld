@@ -53,7 +53,6 @@ TEXT_HINT_LOCATIONS = {
         "Outset Island - Savage Labyrinth Floor 30",
         "Outset Island - Savage Labyrinth Floor 50",
     ],
-    "big_octo_fairy": ["Two Eye Reef - Big Octo Great Fairy"],
 }
 
 TEXT_ID_HINT_GROUPS = {
@@ -66,9 +65,6 @@ TEXT_ID_HINT_GROUPS = {
     0x2F4A: "rock_spire_shop",  # 12106: Rock Spire Beedle 500 Rupee item
     0x2F4B: "rock_spire_shop",  # 12107: Rock Spire Beedle 900 Rupee item
     0x2F4C: "rock_spire_shop",  # 12108: Rock Spire Beedle 950 Rupee item
-    0x2EEF: "big_octo_fairy",  # 12015: Big Octo Great Fairy initial dialogue
-    0x32D3: "big_octo_fairy",  # 13011: Big Octo Great Fairy repeat dialogue
-    0x32D4: "big_octo_fairy",  # 13012: Also observed during Fisherman dialogue
 }
 
 def get_log_path() -> str:
