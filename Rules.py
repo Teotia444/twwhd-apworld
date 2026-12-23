@@ -87,7 +87,7 @@ def set_rules(world: "TWWHDWorld") -> None:  # noqa: F405
 
     # Outset Island
     set_rule_if_exists("Outset Island - Under Link's House", lambda state: True)
-    set_rule_if_exists("Outset Island - Mesa's House Chest", lambda state: True)
+    set_rule_if_exists("Outset Island - Mesa's House Chest", lambda state: can_play_song_of_passing(state, player))
     set_rule_if_exists(
         "Outset Island - Orca Give 10 Knight's Crests",
         lambda state: state.has("Spoils Bag", player)
