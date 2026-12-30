@@ -551,6 +551,9 @@ async def cemu_sync_task(ctx: TWWHDContext) -> None:
 
         try:
             if TWWHDMemory and ctx.status == CONNECTION_CONNECTED_STATUS:
+                if not read_uchar(ctx, ITEM_GET_BYTE_ADDR + 1) == 1: # ap byte to distinguish with base rando
+                    logger.error("Could not initialize the AP implementation properly! Make sure you have patched the randomizer using the AP patcher (as opposed to the base patcher)!") 
+                    raise Exception("NonAP")
                 if not check_ingame(ctx):
                     # Reset the give item array while not in the game.
                     sleep_time = 0.1
