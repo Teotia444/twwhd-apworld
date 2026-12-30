@@ -30,7 +30,7 @@ jobs:
 
                 VERSION_HASH = "$(git rev-parse --short HEAD)"
                 VERSION_NAME = "${{ inputs.version }}"
-                VERSION: tuple[int, int, int] = (1, 1, 0)
+                VERSION: tuple[int, int, int] = (1, 1, 2)
                 EOF
             
             - name: Create APworld
