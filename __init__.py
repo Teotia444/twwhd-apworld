@@ -383,7 +383,7 @@ class TWWHDWorld(World):
                 "Forsaken Fortress - Phantom Ganon",
                 "Forsaken Fortress - Chest Outside Upper Jail Cell",
                 "Forsaken Fortress - Chest Inside Lower Jail Cell",
-                "Forsaken Fortress - Chest Guarded By Bokoblin",
+                "Forsaken Fortress - Chest Guarded by Bokoblin",
                 "Forsaken Fortress - Chest on Bed",
             ]:
                 location.dungeon = self.dungeons["Forsaken Fortress"]
@@ -543,7 +543,7 @@ class TWWHDWorld(World):
 
         # ITEM HINTS
         required = [location for location in multiworld.get_filled_locations(self.player) if location.item.advancement]
-        possible_item_hints = [loc for loc in required if 
+        possible_item_hints = [loc for loc in required if region_to_zone(loc.parent_region.name) and
                                loc.item.name != region_to_zone(loc.parent_region.name) + " Small Key"
                                and loc.item.name != region_to_zone(loc.parent_region.name) + " Big Key"
                                and loc.item.name != region_to_zone(loc.parent_region.name) + " Dungeon Map" 

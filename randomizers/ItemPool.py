@@ -51,7 +51,7 @@ VANILLA_DUNGEON_ITEM_LOCATIONS: dict[str, list[str]] = {
     "Dragon Roost Cavern Compass":  ["Dragon Roost Cavern - Rat Room Chest"],
     "Forbidden Woods Compass":   ["Forbidden Woods - Vine Maze Left Chest"],
     "Tower of the Gods Compass": ["Tower of the Gods - Skull Room Chest"],
-    "Forsaken Fortress Compass":   ["Forsaken Fortress - Chest Guarded By Bokoblin"],
+    "Forsaken Fortress Compass":   ["Forsaken Fortress - Chest Guarded by Bokoblin"],
     "Earth Temple Compass":   ["Earth Temple - Three Blocks Room Chest"],
     "Wind Temple Compass":   ["Wind Temple - Hub Room Center Chest"],
 }

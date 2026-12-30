@@ -531,7 +531,7 @@ class HoHoTriforceHints(DefaultOnToggle):
     word "Triforce" in it.
     """
 
-    display_name = "Place Hints on Old Man Ho Ho"
+    display_name = "Place Triforce Hints on Old Man Ho Ho"
 
 class KreebHints(Range):
     """
