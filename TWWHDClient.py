@@ -239,6 +239,7 @@ class TWWHDContext(CommonContext):
         """
         if password_requested and not self.password:
             await super().server_auth(password_requested)
+            logger.info("Password saved!")
             # if os.path.isfile(os.getenv('APPDATA') + "\\Cemu\\log.txt"):
             #     with open(os.getenv('APPDATA') + "\\Cemu\\log.txt") as f:
             #         next(f)
